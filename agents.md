@@ -8,16 +8,37 @@ Our goal is twofold:
 
 ## Repository & Tooling
 - Only the `CSharp/` folder is in scope; ignore any other language folders.
-- Solution: `CSharp/GildedTros.sln`, with a single project `CSharp/GildedTros.App` (`net10.0`) that contains **both** app code and tests (xUnit 2.9.3 + ApprovalTests 7.0.0).
-- Run tests with `dotnet test CSharp/GildedTros.sln`.
+- Solution: `CSharp/GildedTros.sln`, with three `net10.0` projects:
+  - `CSharp/GildedTros.App`: class library with the domain code (`Item.cs`, `GildedTros.cs`).
+  - `CSharp/GildedTros.ConsoleApp`: console exe (`Program.cs`, namespace `GildedTros.ConsoleApp`), references App.
+  - `CSharp/GildedTros.Tests`: xUnit 2.9.3 + ApprovalTests 7.0.0 tests, references App and ConsoleApp. `*.approved.*` files live next to their test class.
+- Run tests with `dotnet test CSharp/GildedTros.sln`; run the app with `dotnet run --project CSharp/GildedTros.ConsoleApp`.
 - `ApprovalTest` uses `DiffReporter`, which opens a diff tool on failure and can hang non-interactive runs. Do not change the reporter without asking.
 - `*.received.*` files are git-ignored and must never be committed; `*.approved.*` files must be committed.
 
+## Design Decisions
+- **Strategy:** `internal interface IItemUpdater { void Update(Item item); }` with one `internal sealed` updater per category in `CSharp/GildedTros.App/Updaters/`: `StandardItemUpdater`, `GoodWineUpdater`, `LegendaryItemUpdater`, `BackstagePassUpdater`, `SmellyItemUpdater` (feature step). Standard and Smelly stay separate classes (separate business categories).
+- **Classification is separate from behavior (two-stage dispatch):**
+  - `internal enum ItemCategory { Standard, GoodWine, Legendary, BackstagePass, Smelly }`. Categories describe behavior, not individual names.
+  - `internal static class ItemCategorization` with extension `public static ItemCategory GetCategory(this Item item)` (effectively internal): a `switch` on the exact `const` names from `internal static class ItemNames`, `_ => ItemCategory.Standard` (covers unknown, `null`, `""` and wrong case).
+  - `ItemUpdaterFactory` switches on `ItemCategory`, never on names. One shared stateless instance per updater. No resolver injection, no extra `GildedTros` constructor, no DI.
+  - Rationale: each piece has one reason to change (names → category, category → behavior); `Item` stays untouched; if `Item` may ever change, the category can become a property with a mechanical call-site rename.
+  - Layout: `ItemNames`, `ItemCategory`, `ItemCategorization` in `CSharp/GildedTros.App/Categorization/`; factory and updaters in `CSharp/GildedTros.App/Updaters/`. Put their `using`s above the namespace (see the `GildedTros` note below).
+- **`internal static class QualityRules`:** `Min = 0`, `Max = 50`; guarded `Increase`/`Decrease` (act only when quality `< 50` resp. `> 0`, then `Math.Min`/`Math.Max`; never `Math.Clamp`); `SellByDatePassed(item) => item.SellIn <= 0`, evaluated on start-of-day `SellIn`. Every updater decides first, then does `SellIn--` (Legendary does nothing).
+- **`GildedTros` stays an instance class:** `Items` and `UpdateQuality` are **not** made static; constructor unchanged. Put `using GildedTros.App.Updaters;` **above** the namespace in `GildedTros.cs` (inside it, `GildedTros` resolves to the class → CS0426).
+- **Visibility:** all new types (incl. `ItemCategory`/`ItemCategorization`) are `internal`: no consumer needs them, internal → public later is non-breaking but not vice versa, and a public extension would show up as a member on every `Item` for consumers. The library's public API remains `GildedTros` + `UpdateQuality()`.
+- **Testing internals:** `GildedTros.App.csproj` gets `<ItemGroup><InternalsVisibleTo Include="GildedTros.Tests" /></ItemGroup>` so the name → category mapping gets a direct table test (all `Program.cs` names, `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"`). This is a deliberate, scoped exception to "test through the public API"; updaters stay tested via the public `GildedTros` API and the approval grid.
+- **3-project layout:** `Item.cs` and `GildedTros.cs` stay in place in `GildedTros.App` (code ownership of `Item`), which is now a class library; the console entry point and the tests live in their own projects. No project or namespace is named `GildedTros.Console`, because it would shadow `System.Console`.
+- **`Program` is `public`** so the approval test can call `Program.Main`.
+- **Decided:** exact name matching (no prefix matching for Backstage passes); unknown/`null`/`""` names are standard items; no clamping of out-of-range `Quality`.
+- **Known deviation:** at `SellIn == int.MinValue` the legacy code overflows (`SellIn - 1` wraps, so no double degradation); the new design does degrade twice. Accepted; document it in the README and never claim "100% identical" without this caveat.
+- **Known, not fixed:** `.gitignore` line 8 contains a stray `=======`. Clean it up only in a separate, named commit if the user wants.
+
 ## 2. Hard Constraints (DO NOT VIOLATE)
 - **NEVER modify the `Item` class** (properties, constructors, methods, or namespace).
-- **NEVER alter the `Items` property** signature/type on the main inventory class (making `Items` and `UpdateQuality` `static` is allowed if needed, otherwise keep existing signatures intact).
+- **NEVER alter the `Items` property** signature/type on the main inventory class (the requirements allow making `Items` and `UpdateQuality` `static`, but we deliberately keep them instance members with existing signatures).
   - Note: in code, `Items` is actually a private field `IList<Item> Items` on class `GildedTros` (the requirements call it a property). Do not change its name or type.
-- **Do not change existing business behavior** for legacy items during refactoring. All existing edge cases must remain 100% identical.
+- **Do not change existing business behavior** for legacy items during refactoring. All existing edge cases must remain identical, except the documented `int.MinValue` deviation (see Design Decisions).
 
 ## 3. Domain Rules & Business Logic
 At the end of each day, `UpdateQuality` updates `SellIn` and `Quality` for all items:
@@ -50,33 +71,34 @@ At the end of each day, `UpdateQuality` updates `SellIn` and `Quality` for all i
   - Still bounded by `Quality >= 0`.
 
 ## 4. Mandatory Workflow (Step-by-Step)
-Follow this strict sequence. Do not skip steps:
+Follow this strict sequence. Do not skip steps. The user makes the commits himself; each step below should leave a reviewable, green working tree (except the explicitly marked RED step).
 
-1. **Characterization / Approval Tests First:**
-   - Before touching any production code, ensure comprehensive unit tests and/or approval (golden master) tests cover all existing item types, boundary values (`SellIn` around 11, 10, 6, 5, 1, 0, -1; `Quality` around 0, 1, 49, 50, 80), and multi-day simulations (e.g., 30 days).
-   - `ApprovalTest.ThirtyDays.approved.txt` already contains the **target** output (requirements incl. Smelly items), not the legacy output, and the test is currently commented out by the user. It is the acceptance test for step 3, not a baseline for step 2. For behavior-preserving refactoring, the legacy characterization must come from separate tests (or a separate legacy approved file).
-   - Run `dotnet test` and confirm all baseline characterization tests pass.
-2. **Incremental Refactoring:**
-   - Refactor `UpdateQuality` in small, behavior-preserving steps.
-   - Prefer clean object-oriented design (e.g., Strategy Pattern / Item Updater factory) to eliminate deeply nested `if/else` statements and magic strings.
-   - Keep classes small, cohesive, and single-responsibility.
-   - Run `dotnet test` after **every** change.
-3. **Add Smelly Items Feature:**
-   - Write unit tests for `"Duplicate Code"`, `"Long Methods"`, and `"Ugly Variable Names"` (both before and after the sell date, plus `Quality = 0` lower bound).
-   - Implement the Smelly item updater cleanly within the refactored architecture without modifying existing item updaters.
-4. **Final Verification & Review:**
-   - Verify `Item.cs` has zero git diffs (`git diff -- CSharp/GildedTros.App/Item.cs` must be empty).
-   - Ensure all tests pass, code formatting is clean, and naming is clear and idiomatic C#.
+1. **Characterization (safety net) first:**
+   - Before any production change, add a combination approval test in `GildedTros.Tests` (own approved file), approved against the **legacy** code:
+     - Names: the 9 distinct `Program.cs` names **minus** the 3 Smelly ones (they change intentionally later), plus `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"` and a generic standard name like `"Elixir of the SOLID"`. Render `null` visibly (e.g. `<null>`).
+     - `SellIn` ∈ {-1, 0, 1, 5, 6, 10, 11, 15}; `Quality` ∈ {-3, -1, 0, 1, 48, 49, 50, 51, 80}.
+     - A 1-day variant and a multi-day (e.g. 30 days) variant of the same grid.
+   - No separate LegacyThirtyDays test. `ApprovalTest.ThirtyDays.approved.txt` contains the **target** output (incl. Smelly items) and stays commented out until the feature step; it is the acceptance test, not a refactoring baseline.
+   - Approval tests that redirect `Console` (ThirtyDays) must not run in parallel with other console-redirecting tests: same class or a shared xUnit `[Collection]`.
+   - Run `dotnet test` and confirm the characterization tests pass.
+2. **Incremental refactoring (each step green):** introduce `ItemNames` → `ItemCategory` + `GetCategory` + `InternalsVisibleTo` + mapping table test (no behavior change) → `QualityRules` → extract updaters one by one (+ `ItemUpdaterFactory`, switching on `ItemCategory` from its first version) → remove the legacy if-tree. Run `dotnet test` after **every** change.
+3. **RED step (explicitly marked):** add failing Smelly `[Theory]` tests, through the public `GildedTros` API, covering: before sell date `-2`; after sell date `-4` (e.g. `SellIn 0, Quality 10 → 6`); floor at 0 (`Quality 1` and `3` → `0`); `Quality 0` stays `0`. These are the only proof of the `-4` interpretation.
+4. **Feature:** add `SmellyItemUpdater` and point the factory's `ItemCategory.Smelly` arm at it (until then that arm returns `StandardItemUpdater`, which preserves legacy behavior while `GetCategory` already maps the Smelly names), without modifying existing updaters; remove the `// these smelly items do not work properly yet` comment in `Program.cs`; re-enable the ThirtyDays test.
+5. **README (at the end):** run/test commands; design summary; assumptions (Good Wine `+2` after sell date = legacy; Smelly `-4` after sell date; exact name matching; no clamping; unknown/`null` names = standard); spec-vs-code differences; known deviation (`int.MinValue`); out of scope (Conjured, prefix matching, clamping, DI); AI usage (allowed by the assessment; `AGENTS.md` is intentionally part of the repo).
+6. **Final verification:** `git diff -- CSharp/GildedTros.App/Item.cs` must be empty; all tests pass; formatting and naming are clean, idiomatic C#.
 
 ## 5. Coding Standards (C#)
 - Target idiomatic, modern C# consistent with the repository's `.csproj` target framework.
 - Use clear, descriptive names; avoid magic numbers and duplicated string literals (use constants).
-- Favor composition and polymorphism (e.g., `IItemUpdateStrategy`) over switch/if-else chains on item names.
+- Favor polymorphism (`IItemUpdater`) over if-else chains. Item names are switched on only in `ItemCategorization.GetCategory`; categories only in `ItemUpdaterFactory`.
 - Keep methods short and focused on a single level of abstraction.
+- Naming: use `SellByDatePassed`, not `IsExpired`.
+- The projects have no `ImplicitUsings`: add `using System;` where `Math` is used.
+- New `.cs` files must match the existing encoding and line endings (UTF-8 BOM + CRLF).
 
 ## 6. Agent Behavior Rules
 - **Explain before big structural changes:** Briefly outline the proposed class/pattern structure before creating multiple new files.
 - **Small diffs:** Make incremental edits rather than rewriting the entire codebase in a single step.
 - **Test-driven verification:** Always run `dotnet test` (or provide the exact command) after code changes and report test results.
 - **No unrequested git operations:** Never commit, push or rewrite git history unless the user explicitly asks; keep changes in the working tree for review.
-- **Exact name matching:** The legacy code matches Backstage passes, Good Wine and B-DAWG Keychain by **exact** name (`==`), not by prefix. Refactoring must preserve exact-name matching. Generalising (e.g. `StartsWith("Backstage passes")`) is a design decision to make explicitly with the user, not silently.
+- **Exact name matching:** The legacy code matches Backstage passes, Good Wine and B-DAWG Keychain by **exact** name (`==`), not by prefix. Exact matching is the decided design; do not generalise (e.g. `StartsWith("Backstage passes")`) without the user explicitly asking.

@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace GildedTros.App
+namespace GildedTros.ConsoleApp
 {
-    class Program
+    using GildedTros.App;
+
+    public class Program
     {
         public static void Main(string[] args)
         {

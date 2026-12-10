@@ -56,6 +56,7 @@ namespace GildedTros.App.BusinessRules
 
         /// <summary>
         /// Legacy behavior (not in spec), preserved: Quality above 50 is not clamped; it keeps degrading normally.
+        /// See docs/OpenQuestions.md #3.
         /// </summary>
         [Theory]
         [InlineData(5, 51, 50)]
@@ -72,6 +73,7 @@ namespace GildedTros.App.BusinessRules
 
         /// <summary>
         /// Legacy behavior (not in spec), preserved: an existing negative Quality is left untouched (not clamped to 0).
+                /// See docs/OpenQuestions.md #3.
         /// </summary>
         [Theory]
         [InlineData(5, -3)]

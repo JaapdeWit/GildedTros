@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using GildedTros.App.Categorization;
 
 namespace GildedTros.App
 {
@@ -14,13 +15,13 @@ namespace GildedTros.App
         {
             for (var i = 0; i < Items.Count; i++)
             {
-                if (Items[i].Name != "Good Wine" 
-                    && Items[i].Name != "Backstage passes for Re:factor"
-                    && Items[i].Name != "Backstage passes for HAXX")
+                if (Items[i].Name != ItemNames.GoodWine 
+                    && Items[i].Name != ItemNames.BackstagePassesRefactor
+                    && Items[i].Name != ItemNames.BackstagePassesHaxx)
                 {
                     if (Items[i].Quality > 0)
                     {
-                        if (Items[i].Name != "B-DAWG Keychain")
+                        if (Items[i].Name != ItemNames.BDawgKeychain)
                         {
                             Items[i].Quality = Items[i].Quality - 1;
                         }
@@ -32,8 +33,8 @@ namespace GildedTros.App
                     {
                         Items[i].Quality = Items[i].Quality + 1;
 
-                        if (Items[i].Name == "Backstage passes for Re:factor"
-                        || Items[i].Name == "Backstage passes for HAXX")
+                        if (Items[i].Name == ItemNames.BackstagePassesRefactor
+                        || Items[i].Name == ItemNames.BackstagePassesHaxx)
                         {
                             if (Items[i].SellIn < 11)
                             {
@@ -54,21 +55,21 @@ namespace GildedTros.App
                     }
                 }
 
-                if (Items[i].Name != "B-DAWG Keychain")
+                if (Items[i].Name != ItemNames.BDawgKeychain)
                 {
                     Items[i].SellIn = Items[i].SellIn - 1;
                 }
 
                 if (Items[i].SellIn < 0)
                 {
-                    if (Items[i].Name != "Good Wine")
+                    if (Items[i].Name != ItemNames.GoodWine)
                     {
-                        if (Items[i].Name != "Backstage passes for Re:factor"
-                            && Items[i].Name != "Backstage passes for HAXX")
+                        if (Items[i].Name != ItemNames.BackstagePassesRefactor
+                            && Items[i].Name != ItemNames.BackstagePassesHaxx)
                         {
                             if (Items[i].Quality > 0)
                             {
-                                if (Items[i].Name != "B-DAWG Keychain")
+                                if (Items[i].Name != ItemNames.BDawgKeychain)
                                 {
                                     Items[i].Quality = Items[i].Quality - 1;
                                 }

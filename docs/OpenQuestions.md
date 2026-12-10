@@ -1,0 +1,32 @@
+# Open questions for the Product Owner
+
+Things we would normally confirm with the client/PO before shipping. Until answered, we keep the behavior
+below (mostly for **legacy compatibility**: the refactoring must not change existing behavior).
+Each entry is enforced in code and pinned by tests, so changing a decision later is deliberate and visible.
+
+Spec = `GildedTrosRequirements.txt`. "Legacy oracle" = `CSharp/GildedTros.Tests/Characterization/LegacyEquivalenceTest.cs`,
+which compares every combination of a test grid with a frozen copy of the original algorithm.
+
+| # | Question | Current behavior (kept) | Why | Suggested improvement |
+|---|---|---|---|---|
+| 1 | Should backstage passes (and other special items) be recognized by **exact name** only? | Exact, case-sensitive matching. Only `"Backstage passes for Re:factor"` and `"Backstage passes for HAXX"` are passes; `"Backstage passes for TAFKAL80ETC"`, `"good wine"`, `null` and `""` are standard items. | Legacy compatibility (`==` in the original code). | Match backstage passes on a prefix (e.g. `StartsWith("Backstage passes")`), or better: give `Item` a category once the `Item` class may be changed. |
+| 2 | Does Good Wine increase by **2** per day after the sell date? | Yes, `+2` per day after the sell date (`+1` before), capped at 50. | Legacy compatibility; the spec only says it "increases in Quality the older it gets". | Confirm `+2`, or make it a flat `+1`. |
+| 3 | What should happen with **out-of-range Quality** (< 0, > 50, or a Keychain that isn't 80)? | No clamping: negative quality stays (standard) or still increases (Good Wine, passes); quality above 50 keeps degrading (standard) or is left as is (Good Wine, passes before the concert); the Keychain keeps whatever quality it has. | Legacy compatibility; the spec states invariants but not how to treat invalid input. | Validate or normalise at the boundary (reject, or clamp to 0..50 and force 80 for legendary items). |
+| 4 | Do Smelly items also degrade twice as fast **after** the sell date (`-4` per day)? | *Chosen:* `-2` per day before, `-4` per day after the sell date, never below 0. | Spec: "twice as fast as normal items", and normal items already degrade twice as fast after the sell date. | Confirm `-4` (alternative reading: always `-2`). |
+| 5 | Are the backstage thresholds ("10 days or less", "5 days or less") based on SellIn at the **start of the day**? | Yes: `+2` when start-of-day SellIn is 6..10, `+3` when 1..5, `0` when SellIn ≤ 0 (the code checks `< 11` / `< 6` before decrementing). | Legacy compatibility. | Confirm the boundaries; document them in the spec. |
+| 6 | Must `SellIn == int.MinValue` behave like the original code? | *Known deviation (after the refactor):* the original code overflows (`SellIn - 1` wraps to `int.MaxValue`, so no double degradation); the new design degrades twice as fast. | Unrealistic input; mimicking an overflow bug is not worth extra code. | Validate SellIn at the boundary, or accept the deviation. |
+| 7 | Should a legendary item's SellIn ever change, even when it is negative? | Never changes, whatever its value. | Spec: "never has to be sold"; legacy compatibility. | Confirm; legendary items arguably don't need a SellIn at all. |
+
+## Where it is enforced
+
+| # | Code | Tests (`CSharp/GildedTros.Tests/`) |
+|---|---|---|
+| 1 | `GildedTros.App/Categorization/ItemNames.cs` (exact `const` names) | `BusinessRules/UnrecognizedNameTests.cs`, legacy oracle |
+| 2 | `GildedTros.App/GildedTros.cs` (`UpdateQuality`) | `GoodWineTests.GoodWine_QualityIncreasesTwiceAsFast_AfterSellDate` |
+| 3 | `GildedTros.App/GildedTros.cs` (only stops increases at 50 and decreases at 0) | `StandardItemTests.Standard_QualityAbove50_StillDegradesNormally`, `Standard_NegativeQuality_IsLeftUntouched`, `GoodWineTests.GoodWine_QualityAbove50_IsLeftUntouched`, `GoodWine_NegativeQuality_StillIncreases`, `BackstagePassTests.BackstagePass_QualityAbove50_IsLeftUntouchedBeforeConference`, `BackstagePass_NegativeQuality_StillIncreases`, `BackstagePass_QualityDropsToZero_AfterConference`, `LegendaryItemTests.Keychain_KeepsAnyQuality_NotForcedTo80` |
+| 4 | Not implemented yet (Smelly feature step) | Smelly tests (feature step), `ApprovalTest.ThirtyDays` (currently commented out) |
+| 5 | `GildedTros.App/GildedTros.cs` (`SellIn < 11` / `< 6` before the decrement) | `BackstagePassTests` (boundary rows 11, 10, 6, 5, 1, 0) |
+| 6 | Not applicable yet (still the original code) | None yet; to be documented in the README |
+| 7 | `GildedTros.App/GildedTros.cs` (no decrement for the Keychain) | `LegendaryItemTests.Keychain_SellInAndQualityNeverChange` (row SellIn -1) |
+
+Code locations change during the refactoring (updaters in `GildedTros.App/Updaters/`); keep this table up to date.

@@ -5,6 +5,7 @@ namespace GildedTros.App.BusinessRules
     /// <summary>
     /// Rules for "Backstage passes". Only the exact names "Backstage passes for Re:factor" and
     /// "Backstage passes for HAXX" are backstage passes (decided: exact name matching).
+    /// See docs/OpenQuestions.md #1. Thresholds use start-of-day SellIn: see docs/OpenQuestions.md #5.
     /// </summary>
     public class BackstagePassTests
     {
@@ -54,6 +55,7 @@ namespace GildedTros.App.BusinessRules
         /// <summary>
         /// Spec: "Quality drops to 0 after the conference" (SellIn 0 or less at the start of the day).
         /// Legacy behavior (not in spec), preserved: this also happens from a negative Quality or from 80.
+                /// See docs/OpenQuestions.md #3.
         /// </summary>
         [Theory]
         [InlineData(Refactor, 0, 20)]
@@ -84,7 +86,10 @@ namespace GildedTros.App.BusinessRules
             Assert.Equal(expectedQuality, item.Quality);
         }
 
-        /// <summary>Legacy behavior (not in spec), preserved: before the conference, Quality above 50 is left untouched.</summary>
+        /// <summary>
+        /// Legacy behavior (not in spec), preserved: before the conference, Quality above 50 is left untouched.
+        /// See docs/OpenQuestions.md #3.
+        /// </summary>
         [Theory]
         [InlineData(Haxx, 5, 51)]
         [InlineData(Refactor, 10, 80)]
@@ -97,7 +102,10 @@ namespace GildedTros.App.BusinessRules
             Assert.Equal(quality, item.Quality);
         }
 
-        /// <summary>Legacy behavior (not in spec), preserved: a negative Quality still increases normally.</summary>
+        /// <summary>
+        /// Legacy behavior (not in spec), preserved: a negative Quality still increases normally.
+        /// See docs/OpenQuestions.md #3.
+        /// </summary>
         [Theory]
         [InlineData(Haxx, 11, -3, -2)] // +1
         [InlineData(Haxx, 10, -3, -1)] // +2

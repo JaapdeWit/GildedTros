@@ -23,6 +23,7 @@ namespace GildedTros.App.BusinessRules
 
         /// <summary>
         /// Legacy behavior (not in spec), preserved: after the sell date Good Wine increases by 2 per day.
+                /// See docs/OpenQuestions.md #2.
         /// </summary>
         [Theory]
         [InlineData(0, 10, -1, 12)]  // sell date reached today
@@ -51,7 +52,10 @@ namespace GildedTros.App.BusinessRules
             Assert.Equal(expectedQuality, item.Quality);
         }
 
-        /// <summary>Legacy behavior (not in spec), preserved: Quality above 50 is left untouched (not clamped).</summary>
+        /// <summary>
+        /// Legacy behavior (not in spec), preserved: Quality above 50 is left untouched (not clamped).
+        /// See docs/OpenQuestions.md #3.
+        /// </summary>
         [Theory]
         [InlineData(5, 51)]
         [InlineData(0, 80)]
@@ -64,7 +68,10 @@ namespace GildedTros.App.BusinessRules
             Assert.Equal(quality, item.Quality);
         }
 
-        /// <summary>Legacy behavior (not in spec), preserved: a negative Quality still increases normally.</summary>
+        /// <summary>
+        /// Legacy behavior (not in spec), preserved: a negative Quality still increases normally.
+        /// See docs/OpenQuestions.md #3.
+        /// </summary>
         [Theory]
         [InlineData(5, -3, -2)]
         [InlineData(0, -1, 1)] // +2 after the sell date

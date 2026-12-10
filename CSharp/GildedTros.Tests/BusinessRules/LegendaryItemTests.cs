@@ -10,6 +10,7 @@ namespace GildedTros.App.BusinessRules
         /// <summary>
         /// Spec (GildedTrosRequirements.txt): "'B-DAWG Keychain', being a legendary item, never has to be sold or
         /// decreases in Quality" and "legendary items always have Quality 80".
+        /// SellIn never changes, also when negative: see docs/OpenQuestions.md #7.
         /// </summary>
         [Theory]
         [InlineData(5, 80)]
@@ -27,7 +28,7 @@ namespace GildedTros.App.BusinessRules
 
         /// <summary>
         /// Legacy behavior (not in spec), preserved: the Keychain keeps whatever Quality it has;
-        /// nothing forces it to 80.
+        /// nothing forces it to 80. See docs/OpenQuestions.md #3.
         /// </summary>
         [Theory]
         [InlineData(5, -3)]

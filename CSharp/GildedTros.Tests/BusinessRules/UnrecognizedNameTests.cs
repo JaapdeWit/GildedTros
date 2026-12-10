@@ -11,6 +11,7 @@ namespace GildedTros.App.BusinessRules
         /// <summary>
         /// Legacy behavior, preserved: the special rules only apply to exact names, so near-misses,
         /// wrong case, null and "" degrade like any standard item (-1 before, -2 after the sell date).
+                /// See docs/OpenQuestions.md #1.
         /// </summary>
         [Theory]
         [InlineData(null)]

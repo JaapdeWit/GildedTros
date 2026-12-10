@@ -48,6 +48,7 @@ Thumbs.db
 
 # Applications
 *.app
+!CSharp/GildedTros.App/
 *.exe
 *.war
 

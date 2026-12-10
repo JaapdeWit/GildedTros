@@ -27,7 +27,7 @@ Our goal is twofold:
 - **`internal static class QualityRules`:** `Min = 0`, `Max = 50`; guarded `Increase`/`Decrease` (act only when quality `< 50` resp. `> 0`, then `Math.Min`/`Math.Max`; never `Math.Clamp`); `SellByDatePassed(item) => item.SellIn <= 0`, evaluated on start-of-day `SellIn`. Every updater decides first, then does `SellIn--` (Legendary does nothing).
 - **`GildedTros` stays an instance class:** `Items` and `UpdateQuality` are **not** made static; constructor unchanged. Put `using GildedTros.App.Updaters;` **above** the namespace in `GildedTros.cs` (inside it, `GildedTros` resolves to the class → CS0426).
 - **Visibility:** all new types (incl. `ItemCategory`/`ItemCategorization`) are `internal`: no consumer needs them, internal → public later is non-breaking but not vice versa, and a public extension would show up as a member on every `Item` for consumers. The library's public API remains `GildedTros` + `UpdateQuality()`.
-- **Testing internals:** `GildedTros.App.csproj` gets `<ItemGroup><InternalsVisibleTo Include="GildedTros.Tests" /></ItemGroup>` so the name → category mapping gets a direct table test (all `Program.cs` names, `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"`). This is a deliberate, scoped exception to "test through the public API"; updaters stay tested via the public `GildedTros` API and the approval grid.
+- **Testing internals:** `GildedTros.App.csproj` gets `<ItemGroup><InternalsVisibleTo Include="GildedTros.Tests" /></ItemGroup>` so the name → category mapping gets a direct table test (all `Program.cs` names, `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"`). This is a deliberate, scoped exception to "test through the public API"; updaters stay tested via the public `GildedTros` API (business-rule tests and the legacy oracle).
 - **3-project layout:** `Item.cs` and `GildedTros.cs` stay in place in `GildedTros.App` (code ownership of `Item`), which is now a class library; the console entry point and the tests live in their own projects. No project or namespace is named `GildedTros.Console`, because it would shadow `System.Console`.
 - **`Program` is `public`** so the approval test can call `Program.Main`.
 - **Decided:** exact name matching (no prefix matching for Backstage passes); unknown/`null`/`""` names are standard items; no clamping of out-of-range `Quality`.
@@ -73,11 +73,12 @@ At the end of each day, `UpdateQuality` updates `SellIn` and `Quality` for all i
 ## 4. Mandatory Workflow (Step-by-Step)
 Follow this strict sequence. Do not skip steps. The user makes the commits himself; each step below should leave a reviewable, green working tree (except the explicitly marked RED step).
 
-1. **Characterization (safety net) first:**
-   - Before any production change, add a combination approval test in `GildedTros.Tests` (own approved file), approved against the **legacy** code:
-     - Names: the 9 distinct `Program.cs` names **minus** the 3 Smelly ones (they change intentionally later), plus `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"` and a generic standard name like `"Elixir of the SOLID"`. Render `null` visibly (e.g. `<null>`).
+1. **Characterization (safety net) first:** assertions on actual `Item` values, no text/approval files for characterization.
+   - **Differential oracle** (`GildedTros.Tests/Characterization/LegacyEquivalenceTest.cs`): a frozen verbatim copy of the legacy algorithm (`GildedTros.Tests/Legacy/LegacyGildedTros.cs`, from commit `ece799c`; never edit it) runs side by side with the real `GildedTros` for 30 days, asserting Name/SellIn/Quality on every day. Failures name the exact combination and day.
+     - Names: the 9 distinct `Program.cs` names **minus** the 3 Smelly ones (they change intentionally later), plus `null`, `""`, `"good wine"` and `"Backstage passes for TAFKAL80ETC"`.
      - `SellIn` ∈ {-1, 0, 1, 5, 6, 10, 11, 15}; `Quality` ∈ {-3, -1, 0, 1, 48, 49, 50, 51, 80}.
-     - A 1-day variant and a multi-day (e.g. 30 days) variant of the same grid.
+     - Delete the oracle and this test after the refactor and the Smelly feature are done.
+   - **Documented business-rule tests** (`GildedTros.Tests/BusinessRules/`, one class per item type plus unrecognized names): explicit expected values for the spec rules and the preserved legacy quirks.
    - No separate LegacyThirtyDays test. `ApprovalTest.ThirtyDays.approved.txt` contains the **target** output (incl. Smelly items) and stays commented out until the feature step; it is the acceptance test, not a refactoring baseline.
    - Approval tests that redirect `Console` (ThirtyDays) must not run in parallel with other console-redirecting tests: same class or a shared xUnit `[Collection]`.
    - Run `dotnet test` and confirm the characterization tests pass.
@@ -95,6 +96,11 @@ Follow this strict sequence. Do not skip steps. The user makes the commits himse
 - Naming: use `SellByDatePassed`, not `IsExpired`.
 - The projects have no `ImplicitUsings`: add `using System;` where `Math` is used.
 - New `.cs` files must match the existing encoding and line endings (UTF-8 BOM + CRLF).
+- **Every test documents the business rule it verifies:**
+  - A descriptive name stating the rule, e.g. `GoodWine_QualityIncreasesTwiceAsFast_AfterSellDate`.
+  - An XML doc comment quoting or paraphrasing `GildedTrosRequirements.txt` ("Spec: ...") or labelled "Legacy behavior (not in spec), preserved".
+  - Arrange/Act/Assert layout, and readable `InlineData` rows (named parameters, a short comment per non-obvious row).
+- Prefer assertions on actual `Item` values over text/approval files; the existing `ApprovalTest.ThirtyDays` is the only approval test.
 
 ## 6. Agent Behavior Rules
 - **Explain before big structural changes:** Briefly outline the proposed class/pattern structure before creating multiple new files.

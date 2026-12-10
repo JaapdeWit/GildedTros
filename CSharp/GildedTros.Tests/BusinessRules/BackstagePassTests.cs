@@ -1,0 +1,114 @@
+﻿using Xunit;
+
+namespace GildedTros.App.BusinessRules
+{
+    /// <summary>
+    /// Rules for "Backstage passes". Only the exact names "Backstage passes for Re:factor" and
+    /// "Backstage passes for HAXX" are backstage passes (decided: exact name matching).
+    /// </summary>
+    public class BackstagePassTests
+    {
+        private const string Refactor = "Backstage passes for Re:factor";
+        private const string Haxx = "Backstage passes for HAXX";
+
+        /// <summary>Spec (GildedTrosRequirements.txt): backstage passes increase in Quality as SellIn approaches.</summary>
+        [Theory]
+        [InlineData(Refactor, 15, 20, 21)]
+        [InlineData(Haxx, 11, 20, 21)] // 11 days left: still +1
+        public void BackstagePass_QualityIncreasesByOne_MoreThan10DaysLeft(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(sellIn - 1, item.SellIn);
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+
+        /// <summary>Spec: "Quality increases by 2 when there are 10 days or less".</summary>
+        [Theory]
+        [InlineData(Refactor, 10, 20, 22)]
+        [InlineData(Haxx, 6, 20, 22)]
+        public void BackstagePass_QualityIncreasesByTwo_10To6DaysLeft(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+
+        /// <summary>Spec: "[Quality increases] by 3 when there are 5 days or less".</summary>
+        [Theory]
+        [InlineData(Refactor, 5, 20, 23)]
+        [InlineData(Haxx, 1, 20, 23)] // last day before the conference
+        public void BackstagePass_QualityIncreasesByThree_5To1DaysLeft(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+
+        /// <summary>
+        /// Spec: "Quality drops to 0 after the conference" (SellIn 0 or less at the start of the day).
+        /// Legacy behavior (not in spec), preserved: this also happens from a negative Quality or from 80.
+        /// </summary>
+        [Theory]
+        [InlineData(Refactor, 0, 20)]
+        [InlineData(Haxx, -1, 20)]
+        [InlineData(Haxx, 0, 80)]
+        [InlineData(Haxx, 0, -3)]
+        public void BackstagePass_QualityDropsToZero_AfterConference(string name, int sellIn, int quality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(sellIn - 1, item.SellIn);
+            Assert.Equal(0, item.Quality);
+        }
+
+        /// <summary>Spec: "The Quality of an item is never more than 50".</summary>
+        [Theory]
+        [InlineData(Refactor, 10, 49, 50)] // +2 stops at 50
+        [InlineData(Haxx, 5, 48, 50)]      // +3 stops at 50
+        [InlineData(Haxx, 1, 50, 50)]
+        public void BackstagePass_QualityNeverIncreasesAbove50(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+
+        /// <summary>Legacy behavior (not in spec), preserved: before the conference, Quality above 50 is left untouched.</summary>
+        [Theory]
+        [InlineData(Haxx, 5, 51)]
+        [InlineData(Refactor, 10, 80)]
+        public void BackstagePass_QualityAbove50_IsLeftUntouchedBeforeConference(string name, int sellIn, int quality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(quality, item.Quality);
+        }
+
+        /// <summary>Legacy behavior (not in spec), preserved: a negative Quality still increases normally.</summary>
+        [Theory]
+        [InlineData(Haxx, 11, -3, -2)] // +1
+        [InlineData(Haxx, 10, -3, -1)] // +2
+        [InlineData(Haxx, 5, -3, 0)]   // +3
+        public void BackstagePass_NegativeQuality_StillIncreases(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+    }
+}

@@ -1,4 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using GildedTros.App.Categorization;
+using GildedTros.App.Updaters;
 
 namespace GildedTros.App
 {
@@ -12,81 +15,38 @@ namespace GildedTros.App
 
         public void UpdateQuality()
         {
-            for (var i = 0; i < Items.Count; i++)
+            foreach (var item in Items)
             {
-                if (Items[i].Name != "Good Wine" 
-                    && Items[i].Name != "Backstage passes for Re:factor"
-                    && Items[i].Name != "Backstage passes for HAXX")
-                {
-                    if (Items[i].Quality > 0)
-                    {
-                        if (Items[i].Name != "B-DAWG Keychain")
-                        {
-                            Items[i].Quality = Items[i].Quality - 1;
-                        }
-                    }
-                }
-                else
-                {
-                    if (Items[i].Quality < 50)
-                    {
-                        Items[i].Quality = Items[i].Quality + 1;
+                ItemUpdaterFactory.For(item.GetCategory()).Update(item);
+            }
+        }
 
-                        if (Items[i].Name == "Backstage passes for Re:factor"
-                        || Items[i].Name == "Backstage passes for HAXX")
-                        {
-                            if (Items[i].SellIn < 11)
-                            {
-                                if (Items[i].Quality < 50)
-                                {
-                                    Items[i].Quality = Items[i].Quality + 1;
-                                }
-                            }
+        /// <summary>
+        /// Runs <paramref name="days"/> end-of-day updates (each one a call to <see cref="UpdateQuality()"/>).
+        /// </summary>
+        /// <param name="days">Number of days to simulate; <c>0</c> only reports the initial state.</param>
+        /// <param name="onDayCompleted">
+        /// Optional callback, invoked with day <c>0</c> for the initial state and then with the day number right after
+        /// that day's update, so it sees the items as they are at the end of that day. The core stays output-agnostic:
+        /// printing, logging or recording is up to the caller.
+        /// </param>
+        /// <remarks>
+        /// A callback instead of a lazy <c>IEnumerable</c> of days: enumerating a lazy sequence would mutate the items
+        /// as a hidden side effect (and partial or repeated enumeration would update a different number of days).
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="days"/> is negative.</exception>
+        public void UpdateQuality(int days, Action<int> onDayCompleted = null)
+        {
+            if (days < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(days), days, "The number of days cannot be negative.");
+            }
 
-                            if (Items[i].SellIn < 6)
-                            {
-                                if (Items[i].Quality < 50)
-                                {
-                                    Items[i].Quality = Items[i].Quality + 1;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (Items[i].Name != "B-DAWG Keychain")
-                {
-                    Items[i].SellIn = Items[i].SellIn - 1;
-                }
-
-                if (Items[i].SellIn < 0)
-                {
-                    if (Items[i].Name != "Good Wine")
-                    {
-                        if (Items[i].Name != "Backstage passes for Re:factor"
-                            && Items[i].Name != "Backstage passes for HAXX")
-                        {
-                            if (Items[i].Quality > 0)
-                            {
-                                if (Items[i].Name != "B-DAWG Keychain")
-                                {
-                                    Items[i].Quality = Items[i].Quality - 1;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            Items[i].Quality = Items[i].Quality - Items[i].Quality;
-                        }
-                    }
-                    else
-                    {
-                        if (Items[i].Quality < 50)
-                        {
-                            Items[i].Quality = Items[i].Quality + 1;
-                        }
-                    }
-                }
+            onDayCompleted?.Invoke(0);
+            for (var day = 1; day <= days; day++)
+            {
+                UpdateQuality();
+                onDayCompleted?.Invoke(day);
             }
         }
     }

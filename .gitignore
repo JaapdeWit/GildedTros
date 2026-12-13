@@ -5,7 +5,6 @@ obj
 vendor
 .idea
 *.iml
-=======
 # These are some examples of commonly ignored file patterns.
 # You should customize this list as applicable to your project.
 # Learn more about .gitignore:
@@ -48,6 +47,7 @@ Thumbs.db
 
 # Applications
 *.app
+!CSharp/GildedTros.App/
 *.exe
 *.war
 
@@ -58,3 +58,6 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+
+# ApprovalTests received files
+*.received.*

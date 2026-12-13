@@ -1,12 +1,23 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace GildedTros.App
+namespace GildedTros.ConsoleApp
 {
-    class Program
+    using GildedTros.App;
+
+    public class Program
     {
-        public static void Main(string[] args)
+        internal const int DaysToSimulate = 30;
+
+        public static int Main(string[] args)
         {
+            if (!CommandLineOptions.TryParseDays(args, out var days, out var error))
+            {
+                Console.Error.WriteLine(error);
+                Console.Error.WriteLine(CommandLineOptions.Usage);
+                return 1;
+            }
+
             Console.WriteLine("OMGHAI!");
 
             IList<Item> Items = new List<Item>{
@@ -18,7 +29,6 @@ namespace GildedTros.App
                 new Item {Name = "Backstage passes for Re:factor", SellIn = 15, Quality = 20},
                 new Item {Name = "Backstage passes for Re:factor", SellIn = 10, Quality = 49},
                 new Item {Name = "Backstage passes for HAXX", SellIn = 5, Quality = 49},
-                // these smelly items do not work properly yet
                 new Item {Name = "Duplicate Code", SellIn = 3, Quality = 6},
                 new Item {Name = "Long Methods", SellIn = 3, Quality = 6},
                 new Item {Name = "Ugly Variable Names", SellIn = 3, Quality = 6}
@@ -26,18 +36,19 @@ namespace GildedTros.App
 
             var app = new GildedTros(Items);
 
+            app.UpdateQuality(days, day => PrintDay(day, Items));
+            return 0;
+        }
 
-            for (var i = 0; i < 31; i++)
+        private static void PrintDay(int day, IList<Item> items)
+        {
+            Console.WriteLine("-------- day " + day + " --------");
+            Console.WriteLine("name, sellIn, quality");
+            foreach (var item in items)
             {
-                Console.WriteLine("-------- day " + i + " --------");
-                Console.WriteLine("name, sellIn, quality");
-                for (var j = 0; j < Items.Count; j++)
-                {
-                    System.Console.WriteLine(Items[j].Name + ", " + Items[j].SellIn + ", " + Items[j].Quality);
-                }
-                Console.WriteLine("");
-                app.UpdateQuality();
+                Console.WriteLine(item.Name + ", " + item.SellIn + ", " + item.Quality);
             }
+            Console.WriteLine("");
         }
     }
 }

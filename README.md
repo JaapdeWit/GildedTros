@@ -59,7 +59,7 @@ Key decisions:
 - **`QualityAfterConcert = 0`** is its own constant: a business value, not the range's lower bound.
 - **Multi-day method takes a callback** rather than returning a lazy `IEnumerable`, so there are no hidden side effects on enumeration. The core stays output-agnostic.
 
-More detail: [agents.md](agents.md) (design decisions and workflow for the AI agents).
+More detail: [AGENTS.md](AGENTS.md) (design decisions and workflow for the AI agents).
 
 ## Testing
 
@@ -89,7 +89,7 @@ Behavior we would normally confirm with the client is logged in [docs/OpenQuesti
 
 ## Use of AI
 
-AI use was allowed for this assessment. GitHub Copilot agents did the implementation under step-by-step direction and review by the author. The author decided the design, reviewed every step and committed it. [agents.md](agents.md) holds the instructions and design decisions given to the agents, and is intentionally part of the repository.
+AI use was allowed for this assessment. GitHub Copilot agents did the implementation under step-by-step direction and review by the author. The author decided the design, reviewed every step and committed it. [AGENTS.md](AGENTS.md) holds the instructions and design decisions given to the agents, and is intentionally part of the repository.
 
 ## Credits
 

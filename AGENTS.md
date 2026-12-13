@@ -8,7 +8,7 @@ Our goal is twofold:
 
 ## Repository & Tooling
 - Only the `CSharp/` folder is in scope; ignore any other language folders.
-- Solution: `CSharp/GildedTros.sln`, with a "Solution Items" folder (`agents.md`, `README.md`, `GildedTrosRequirements.txt`, nested `docs` with `OpenQuestions.md`; keep it in sync when adding or renaming these docs) and three `net10.0` projects:
+- Solution: `CSharp/GildedTros.sln`, with a "Solution Items" folder (`AGENTS.md`, `README.md`, `GildedTrosRequirements.txt`, nested `docs` with `OpenQuestions.md`; keep it in sync when adding or renaming these docs) and three `net10.0` projects:
   - `CSharp/GildedTros.App`: class library with the domain code (`Item.cs`, `GildedTros.cs`).
   - `CSharp/GildedTros.ConsoleApp`: console exe (`Program.cs`, namespace `GildedTros.ConsoleApp`), references App.
   - `CSharp/GildedTros.Tests`: xUnit 2.9.3 + ApprovalTests 7.0.0 tests, references App and ConsoleApp. `*.approved.*` files live next to their test class.

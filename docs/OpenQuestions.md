@@ -4,8 +4,7 @@ Things we would normally confirm with the client/PO before shipping. Until answe
 below (mostly for **legacy compatibility**: the refactoring must not change existing behavior).
 Each entry is enforced in code and pinned by tests, so changing a decision later is deliberate and visible.
 
-Spec = `GildedTrosRequirements.txt`. "Legacy oracle" = `CSharp/GildedTros.Tests/Characterization/LegacyEquivalenceTest.cs`,
-which compares every combination of a test grid with a frozen copy of the original algorithm.
+Spec = `GildedTrosRequirements.txt`. During the refactor a differential test against a frozen copy of the original algorithm also pinned the legacy behavior; it was removed after the test-gap step (see git history).
 
 | # | Question | Current behavior (kept) | Why | Suggested improvement |
 |---|---|---|---|---|
@@ -21,7 +20,7 @@ which compares every combination of a test grid with a frozen copy of the origin
 
 | # | Code | Tests (`CSharp/GildedTros.Tests/`) |
 |---|---|---|
-| 1 | `GildedTros.App/Categorization/ItemNames.cs` (exact `const` names) and `ItemCategorization.cs` (exact `switch`); only the two exact pass names reach `Updaters/BackstagePassItemUpdater.cs` | `BusinessRules/UnrecognizedNameTests.cs`, legacy oracle |
+| 1 | `GildedTros.App/Categorization/ItemNames.cs` (exact `const` names) and `ItemCategorization.cs` (exact `switch`); only the two exact pass names reach `Updaters/BackstagePassItemUpdater.cs` | `BusinessRules/UnrecognizedNameTests.cs`, `Categorization/ItemCategorizationTest.cs` |
 | 2 | `GildedTros.App/Updaters/GoodWineItemUpdater.cs` (`IncreaseQuality(item, SellByDatePassed(item) ? 2 : 1)`) | `GoodWineTests.GoodWine_QualityIncreasesTwiceAsFast_AfterSellDate` |
 | 3 | `GildedTros.App/Updaters/ItemUpdater.cs` (`IncreaseQuality`/`DecreaseQuality` only stop at `MaxQuality`/`MinQuality`, never clamp; used by `StandardItemUpdater`, `GoodWineItemUpdater`, `BackstagePassItemUpdater` and `SmellyItemUpdater`); `Updaters/LegendaryItemUpdater.cs` (never touches Quality, so any Keychain quality is kept); `Updaters/BackstagePassItemUpdater.cs` (drop to 0 after the conference also for out-of-range input) | `Updaters/ItemUpdaterTest.cs`, `StandardItemTests.Standard_QualityAbove50_StillDegradesNormally`, `Standard_NegativeQuality_IsLeftUntouched`, `GoodWineTests.GoodWine_QualityAbove50_IsLeftUntouched`, `GoodWine_NegativeQuality_StillIncreases`, `BackstagePassTests.BackstagePass_QualityAbove50_IsLeftUntouchedBeforeConference`, `BackstagePass_NegativeQuality_StillIncreases`, `BackstagePass_QualityDropsToZero_AfterConference`, `LegendaryItemTests.Keychain_KeepsAnyQuality_NotForcedTo80`, `SmellyItemTests.Smelly_QualityAbove50_StillDegrades`, `Smelly_NegativeQuality_IsLeftUntouched` |
 | 4 | `GildedTros.App/Updaters/SmellyItemUpdater.cs` (`DecreaseQuality(item, SellByDatePassed(item) ? 4 : 2)`, via named consts) | `BusinessRules/SmellyItemTests.Smelly_QualityDecreasesByFour_AfterSellDate`, `Smelly_QualityNeverBecomesNegative` (the demo items in `ApprovalTest.ThirtyDays` reach 0 before their sell date, so only the rule tests pin `-4`) |

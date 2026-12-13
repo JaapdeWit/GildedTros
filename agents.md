@@ -17,7 +17,7 @@ Our goal is twofold:
 - `*.received.*` files are git-ignored and must never be committed; `*.approved.*` files must be committed.
 
 ## Design Decisions
-- **Strategy:** `internal interface IItemUpdater { void Update(Item item); }` (the factory depends on the interface) with one `internal sealed` updater per category in `CSharp/GildedTros.App/Updaters/`, deriving from the `ItemUpdater` base class: `StandardItemUpdater`, `GoodWineUpdater`, `LegendaryItemUpdater`, `BackstagePassUpdater`, `SmellyItemUpdater` (feature step). Standard and Smelly stay separate classes (separate business categories).
+- **Strategy:** `internal interface IItemUpdater { void Update(Item item); }` (the factory depends on the interface) with one `internal sealed` updater per category in `CSharp/GildedTros.App/Updaters/`, deriving from the `ItemUpdater` base class: `StandardItemUpdater`, `GoodWineItemUpdater`, `LegendaryItemUpdater`, `BackstagePassUpdater`, `SmellyItemUpdater` (feature step). Standard and Smelly stay separate classes (separate business categories).
 - **Classification is separate from behavior (two-stage dispatch):**
   - `internal enum ItemCategory { Standard, GoodWine, Legendary, BackstagePass, Smelly }`. Categories describe behavior, not individual names.
   - `internal static class ItemCategorization` with extension `public static ItemCategory GetCategory(this Item item)` (effectively internal): a `switch` on the exact `const` names from `internal static class ItemNames`, `_ => ItemCategory.Standard` (covers unknown, `null`, `""` and wrong case).

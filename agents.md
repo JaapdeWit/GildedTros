@@ -12,7 +12,7 @@ Our goal is twofold:
   - `CSharp/GildedTros.App`: class library with the domain code (`Item.cs`, `GildedTros.cs`).
   - `CSharp/GildedTros.ConsoleApp`: console exe (`Program.cs`, namespace `GildedTros.ConsoleApp`), references App.
   - `CSharp/GildedTros.Tests`: xUnit 2.9.3 + ApprovalTests 7.0.0 tests, references App and ConsoleApp. `*.approved.*` files live next to their test class.
-- Run tests with `dotnet test CSharp/GildedTros.sln`; run the app with `dotnet run --project CSharp/GildedTros.ConsoleApp`.
+- Run tests with `dotnet test CSharp/GildedTros.sln`; run the app with `dotnet run --project CSharp/GildedTros.ConsoleApp` (optional `-- --days N`, default 30 = `Program.DaysToSimulate`; parsed by the hand-written `CommandLineOptions.TryParseDays` in `CSharp/GildedTros.ConsoleApp/CommandLineOptions.cs`, invalid input → usage on stderr, exit code 1; tested in `GildedTros.Tests/ConsoleApp/`).
 - `ApprovalTest` uses `DiffReporter`, which opens a diff tool on failure and can hang non-interactive runs. Do not change the reporter without asking.
 - `*.received.*` files are git-ignored and must never be committed; `*.approved.*` files must be committed.
 
@@ -29,7 +29,7 @@ Our goal is twofold:
 - **Visibility:** all new types (incl. `ItemCategory`/`ItemCategorization`) are `internal`: no consumer needs them, internal → public later is non-breaking but not vice versa, and a public extension would show up as a member on every `Item` for consumers. The library's public API is `GildedTros` + `UpdateQuality()` + `UpdateQuality(int days, Action<int> onDayCompleted = null)` (multi-day: callback with day 0 = initial state, then each day after its update; negative `days` throws `ArgumentOutOfRangeException`; the console app prints through this callback, so the core stays output-agnostic).
 - **Testing internals:** `GildedTros.App.csproj` gets `<ItemGroup><InternalsVisibleTo Include="GildedTros.Tests" /></ItemGroup>` so the name → category mapping gets a direct table test (all `Program.cs` names, `null`, `""`, `"good wine"`, `"Backstage passes for TAFKAL80ETC"`). This is a deliberate, scoped exception to "test through the public API"; updaters stay tested via the public `GildedTros` API (business-rule tests and `ApprovalTest.ThirtyDays`; the legacy oracle served during the refactor and was removed afterwards).
 - **3-project layout:** `Item.cs` and `GildedTros.cs` stay in place in `GildedTros.App` (code ownership of `Item`), which is now a class library; the console entry point and the tests live in their own projects. No project or namespace is named `GildedTros.Console`, because it would shadow `System.Console`.
-- **`Program` is `public`** so the approval test can call `Program.Main`.
+- **`Program` is `public`** so the approval test can call `Program.Main` (returns `int` exit code). `GildedTros.ConsoleApp.csproj` also has `InternalsVisibleTo GildedTros.Tests` for the parser tests. Console-redirecting tests share `[Collection(ConsoleCollection.Name)]`.
 - **Decided:** exact name matching (no prefix matching for Backstage passes); unknown/`null`/`""` names are standard items; no clamping of out-of-range `Quality`.
 - **Known deviation:** at `SellIn == int.MinValue` the legacy code overflows (`SellIn - 1` wraps, so no double degradation); the new design does degrade twice. Accepted; document it in the README and never claim "100% identical" without this caveat.
 - **Known, not fixed:** `.gitignore` line 8 contains a stray `=======`. Clean it up only in a separate, named commit if the user wants.

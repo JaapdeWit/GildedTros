@@ -7,10 +7,17 @@ namespace GildedTros.ConsoleApp
 
     public class Program
     {
-        private const int DaysToSimulate = 30;
+        internal const int DaysToSimulate = 30;
 
-        public static void Main(string[] args)
+        public static int Main(string[] args)
         {
+            if (!CommandLineOptions.TryParseDays(args, out var days, out var error))
+            {
+                Console.Error.WriteLine(error);
+                Console.Error.WriteLine(CommandLineOptions.Usage);
+                return 1;
+            }
+
             Console.WriteLine("OMGHAI!");
 
             IList<Item> Items = new List<Item>{
@@ -29,7 +36,8 @@ namespace GildedTros.ConsoleApp
 
             var app = new GildedTros(Items);
 
-            app.UpdateQuality(DaysToSimulate, day => PrintDay(day, Items));
+            app.UpdateQuality(days, day => PrintDay(day, Items));
+            return 0;
         }
 
         private static void PrintDay(int day, IList<Item> items)

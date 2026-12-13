@@ -3,12 +3,14 @@ using System.IO;
 using System.Text;
 using ApprovalTests;
 using ApprovalTests.Reporters;
+using GildedTros.App.ConsoleApp;
 using GildedTros.ConsoleApp;
 using Xunit;
 
 namespace GildedTros.App
 {
     [UseReporter(typeof(DiffReporter))]
+    [Collection(ConsoleCollection.Name)]
     public class ApprovalTest
     {
         /// <summary>

@@ -9,4 +9,8 @@
     <ProjectReference Include="..\GildedTros.App\GildedTros.App.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GildedTros.Tests" />
+  </ItemGroup>
+
 </Project>

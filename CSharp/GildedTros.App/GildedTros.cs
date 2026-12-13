@@ -15,13 +15,14 @@ namespace GildedTros.App
         {
             for (var i = 0; i < Items.Count; i++)
             {
-                if (Items[i].Name != ItemNames.GoodWine 
-                    && Items[i].Name != ItemNames.BackstagePassesRefactor
-                    && Items[i].Name != ItemNames.BackstagePassesHaxx)
+                var category = Items[i].GetCategory();
+
+                if (category != ItemCategory.GoodWine
+                    && category != ItemCategory.BackstagePass)
                 {
                     if (Items[i].Quality > 0)
                     {
-                        if (Items[i].Name != ItemNames.BDawgKeychain)
+                        if (category != ItemCategory.Legendary)
                         {
                             Items[i].Quality = Items[i].Quality - 1;
                         }
@@ -33,8 +34,7 @@ namespace GildedTros.App
                     {
                         Items[i].Quality = Items[i].Quality + 1;
 
-                        if (Items[i].Name == ItemNames.BackstagePassesRefactor
-                        || Items[i].Name == ItemNames.BackstagePassesHaxx)
+                        if (category == ItemCategory.BackstagePass)
                         {
                             if (Items[i].SellIn < 11)
                             {
@@ -55,21 +55,20 @@ namespace GildedTros.App
                     }
                 }
 
-                if (Items[i].Name != ItemNames.BDawgKeychain)
+                if (category != ItemCategory.Legendary)
                 {
                     Items[i].SellIn = Items[i].SellIn - 1;
                 }
 
                 if (Items[i].SellIn < 0)
                 {
-                    if (Items[i].Name != ItemNames.GoodWine)
+                    if (category != ItemCategory.GoodWine)
                     {
-                        if (Items[i].Name != ItemNames.BackstagePassesRefactor
-                            && Items[i].Name != ItemNames.BackstagePassesHaxx)
+                        if (category != ItemCategory.BackstagePass)
                         {
                             if (Items[i].Quality > 0)
                             {
-                                if (Items[i].Name != ItemNames.BDawgKeychain)
+                                if (category != ItemCategory.Legendary)
                                 {
                                     Items[i].Quality = Items[i].Quality - 1;
                                 }

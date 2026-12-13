@@ -9,6 +9,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GildedTros.ConsoleApp", "Gi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GildedTros.Tests", "GildedTros.Tests\GildedTros.Tests.csproj", "{59C14B85-6AE3-4F5B-A02C-1E4D5FDBCB29}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
+	ProjectSection(SolutionItems) = preProject
+		..\agents.md = ..\agents.md
+		..\GildedTrosRequirements.txt = ..\GildedTrosRequirements.txt
+		..\README.md = ..\README.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{B5A3E3F1-0B7C-4C55-9E86-2F1D6A7C3E41}"
+	ProjectSection(SolutionItems) = preProject
+		..\docs\OpenQuestions.md = ..\docs\OpenQuestions.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -58,6 +70,9 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B5A3E3F1-0B7C-4C55-9E86-2F1D6A7C3E41} = {8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {3B616254-E8A5-4E84-B2EC-2D27B5CBAA64}

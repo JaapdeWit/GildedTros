@@ -22,11 +22,11 @@ which compares every combination of a test grid with a frozen copy of the origin
 | # | Code | Tests (`CSharp/GildedTros.Tests/`) |
 |---|---|---|
 | 1 | `GildedTros.App/Categorization/ItemNames.cs` (exact `const` names) | `BusinessRules/UnrecognizedNameTests.cs`, legacy oracle |
-| 2 | `GildedTros.App/GildedTros.cs` (`UpdateQuality`) | `GoodWineTests.GoodWine_QualityIncreasesTwiceAsFast_AfterSellDate` |
-| 3 | `GildedTros.App/GildedTros.cs` (only stops increases at 50 and decreases at 0) | `StandardItemTests.Standard_QualityAbove50_StillDegradesNormally`, `Standard_NegativeQuality_IsLeftUntouched`, `GoodWineTests.GoodWine_QualityAbove50_IsLeftUntouched`, `GoodWine_NegativeQuality_StillIncreases`, `BackstagePassTests.BackstagePass_QualityAbove50_IsLeftUntouchedBeforeConference`, `BackstagePass_NegativeQuality_StillIncreases`, `BackstagePass_QualityDropsToZero_AfterConference`, `LegendaryItemTests.Keychain_KeepsAnyQuality_NotForcedTo80` |
+| 2 | `GildedTros.App/Updaters/LegacyItemUpdater.cs` (temporary, until Good Wine is extracted) | `GoodWineTests.GoodWine_QualityIncreasesTwiceAsFast_AfterSellDate` |
+| 3 | `GildedTros.App/Updaters/ItemUpdater.cs` (`IncreaseQuality`/`DecreaseQuality` only stop at `MaxQuality`/`MinQuality`, never clamp); not-yet-extracted categories: `Updaters/LegacyItemUpdater.cs` | `Updaters/ItemUpdaterTest.cs`, `StandardItemTests.Standard_QualityAbove50_StillDegradesNormally`, `Standard_NegativeQuality_IsLeftUntouched`, `GoodWineTests.GoodWine_QualityAbove50_IsLeftUntouched`, `GoodWine_NegativeQuality_StillIncreases`, `BackstagePassTests.BackstagePass_QualityAbove50_IsLeftUntouchedBeforeConference`, `BackstagePass_NegativeQuality_StillIncreases`, `BackstagePass_QualityDropsToZero_AfterConference`, `LegendaryItemTests.Keychain_KeepsAnyQuality_NotForcedTo80` |
 | 4 | Not implemented yet (Smelly feature step) | Smelly tests (feature step), `ApprovalTest.ThirtyDays` (currently commented out) |
-| 5 | `GildedTros.App/GildedTros.cs` (`SellIn < 11` / `< 6` before the decrement) | `BackstagePassTests` (boundary rows 11, 10, 6, 5, 1, 0) |
-| 6 | Not applicable yet (still the original code) | None yet; to be documented in the README |
-| 7 | `GildedTros.App/GildedTros.cs` (no decrement for the Keychain) | `LegendaryItemTests.Keychain_SellInAndQualityNeverChange` (row SellIn -1) |
+| 5 | `GildedTros.App/Updaters/LegacyItemUpdater.cs` (`SellIn < 11` / `< 6` before the decrement) | `BackstagePassTests` (boundary rows 11, 10, 6, 5, 1, 0) |
+| 6 | `GildedTros.App/Updaters/ItemUpdater.cs` (`SellByDatePassed`, start-of-day `SellIn <= 0`); applies to standard and smelly items now, to the other categories once extracted | `Updaters/ItemUpdaterTest.SellByDatePassed_WhenSellInIsZeroOrLess` (deviation itself not tested); to be documented in the README |
+| 7 | `GildedTros.App/Updaters/LegacyItemUpdater.cs` (no decrement for the Keychain) | `LegendaryItemTests.Keychain_SellInAndQualityNeverChange` (row SellIn -1) |
 
 Code locations change during the refactoring (updaters in `GildedTros.App/Updaters/`); keep this table up to date.

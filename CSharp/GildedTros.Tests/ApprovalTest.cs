@@ -11,21 +11,22 @@ namespace GildedTros.App
     [UseReporter(typeof(DiffReporter))]
     public class ApprovalTest
     {
-        // TESTING THE OUTPUT OF THE PROGRAM IS NOT A GOOD IDEA, BUT IT'S A START
-        // FOR NOW COMMENT OUT THE TEST BELOW SO THAT THE PROGRAM CAN BE RUN WITHOUT FAILING
-        // TODO: Refactor the program to be more testable and then uncomment this test
+        /// <summary>
+        /// Acceptance test: 30 days of the Program.cs inventory, including the smelly items, match the approved target output.
+        /// Spec: all rules in GildedTrosRequirements.txt, incl. "Smelly items ... degrade in Quality twice as fast as normal items"
+        /// (-4 after the sell date, see docs/OpenQuestions.md #4).
+        /// </summary>
+        [Fact]
+        public void ThirtyDays()
+        {
+            var fakeoutput = new StringBuilder();
+            Console.SetOut(new StringWriter(fakeoutput));
+            Console.SetIn(new StringReader("a\n"));
 
-        //[Fact]
-        //public void ThirtyDays()
-        //{
-        //    var fakeoutput = new StringBuilder();
-        //    Console.SetOut(new StringWriter(fakeoutput));
-        //    Console.SetIn(new StringReader("a\n"));
+            Program.Main(new string[] { });
+            var output = fakeoutput.ToString();
 
-        //    Program.Main(new string[] { });
-        //    var output = fakeoutput.ToString();
-
-        //    Approvals.Verify(output);
-        //}
+            Approvals.Verify(output);
+        }
     }
 }

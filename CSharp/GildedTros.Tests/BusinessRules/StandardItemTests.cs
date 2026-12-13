@@ -86,5 +86,21 @@ namespace GildedTros.App.BusinessRules
             // Assert
             Assert.Equal(quality, item.Quality);
         }
-    }
+
+        /// <summary>
+        /// Accepted deviation (not in spec): at SellIn int.MinValue the sell date is judged passed at the start of the
+        /// day, so Quality degrades by 2, and SellIn then wraps to int.MaxValue (unchecked arithmetic). The original code
+        /// decremented first and saw int.MaxValue (not passed), so it degraded by only 1 on this single day. Accepted
+        /// because it takes about 2.1 billion days to get there. See docs/OpenQuestions.md #6.
+        /// </summary>
+        [Fact]
+        public void Standard_SellInAtIntMinValue_DegradesTwiceAndWrapsToIntMaxValue()
+        {
+            // Act
+            var item = OneDay.Update(StandardItem, int.MinValue, 20);
+
+            // Assert
+            Assert.Equal(int.MaxValue, item.SellIn);
+            Assert.Equal(18, item.Quality);
+        }    }
 }

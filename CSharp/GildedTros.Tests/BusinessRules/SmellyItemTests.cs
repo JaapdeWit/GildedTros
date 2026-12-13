@@ -77,5 +77,38 @@ namespace GildedTros.App.BusinessRules
             // Assert
             Assert.Equal(sellIn - 1, item.SellIn);
         }
-    }
+
+        /// <summary>
+        /// Not in spec and not in legacy (smelly items are new): Quality above 50 is not clamped and keeps degrading
+        /// twice as fast, consistent with standard items through the shared ItemUpdater guard. See docs/OpenQuestions.md #3.
+        /// </summary>
+        [Theory]
+        [InlineData(DuplicateCode, 5, 80, 78)]
+        [InlineData(LongMethods, 0, 80, 76)]       // after the sell date: -4
+        [InlineData(UglyVariableNames, 5, 51, 49)]
+        public void Smelly_QualityAbove50_StillDegrades(string name, int sellIn, int quality, int expectedQuality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(expectedQuality, item.Quality);
+        }
+
+        /// <summary>
+        /// Not in spec and not in legacy (smelly items are new): an existing negative Quality is left untouched
+        /// (not clamped to 0), consistent with standard items through the shared ItemUpdater guard.
+        /// See docs/OpenQuestions.md #3.
+        /// </summary>
+        [Theory]
+        [InlineData(DuplicateCode, 5, -3)]
+        [InlineData(LongMethods, 0, -1)]
+        public void Smelly_NegativeQuality_IsLeftUntouched(string name, int sellIn, int quality)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, quality);
+
+            // Assert
+            Assert.Equal(quality, item.Quality);
+        }    }
 }

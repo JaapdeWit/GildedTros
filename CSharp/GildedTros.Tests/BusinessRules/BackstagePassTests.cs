@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Collections.Generic;
+using Xunit;
 
 namespace GildedTros.App.BusinessRules
 {
@@ -77,6 +78,7 @@ namespace GildedTros.App.BusinessRules
         [InlineData(Refactor, 10, 49, 50)] // +2 stops at 50
         [InlineData(Haxx, 5, 48, 50)]      // +3 stops at 50
         [InlineData(Haxx, 1, 50, 50)]
+        [InlineData(Refactor, 11, 50, 50)] // +1 at the maximum
         public void BackstagePass_QualityNeverIncreasesAbove50(string name, int sellIn, int quality, int expectedQuality)
         {
             // Act
@@ -118,5 +120,46 @@ namespace GildedTros.App.BusinessRules
             // Assert
             Assert.Equal(expectedQuality, item.Quality);
         }
-    }
+
+        /// <summary>
+        /// Spec: "All items have a SellIn value which denotes the number of days we have to sell the item" and
+        /// "At the end of each day our system lowers both values for every item": SellIn decreases by 1 in every phase.
+        /// </summary>
+        [Theory]
+        [InlineData(Refactor, 15)] // +1 phase
+        [InlineData(Haxx, 10)]     // +2 phase
+        [InlineData(Refactor, 5)]  // +3 phase
+        [InlineData(Haxx, 0)]      // after the conference
+        public void BackstagePass_SellInDecreasesByOne(string name, int sellIn)
+        {
+            // Act
+            var item = OneDay.Update(name, sellIn, 20);
+
+            // Assert
+            Assert.Equal(sellIn - 1, item.SellIn);
+        }
+
+        /// <summary>
+        /// Spec: Quality increases by 1, by 2 at 10 days or less, by 3 at 5 days or less, and drops to 0 after the
+        /// conference. Over consecutive days from SellIn 11 / Quality 20: day 1 +1, days 2-6 +2 each, days 7-11 +3 each
+        /// (= 46 on the day of the conference), then 0.
+        /// </summary>
+        [Theory]
+        [InlineData(1, 21)]
+        [InlineData(6, 31)]
+        [InlineData(11, 46)]
+        [InlineData(12, 0)]
+        public void BackstagePass_QualityOverConsecutiveDays_FollowsTheThresholds(int days, int expectedQuality)
+        {
+            // Arrange
+            var item = new Item { Name = Haxx, SellIn = 11, Quality = 20 };
+            var app = new GildedTros(new List<Item> { item });
+
+            // Act
+            app.UpdateQuality(days);
+
+            // Assert
+            Assert.Equal(11 - days, item.SellIn);
+            Assert.Equal(expectedQuality, item.Quality);
+        }    }
 }

@@ -6,8 +6,8 @@ namespace GildedTros.App.Updaters
     /// Base class for the category updaters, holding the Quality rules they share.
     /// <see cref="MinQuality"/> and <see cref="MaxQuality"/> are the defaults for all categories; a future category
     /// with a different range overrides them, so that rule lives with its category instead of in a central rule class.
-    /// The legendary item (Quality 80) is not a category with a different maximum: its Quality never changes,
-    /// so its updater simply does not call the Quality helpers.
+    /// The legendary item overrides both to 80 to document its invariant ("legendary items always have Quality 80"),
+    /// but its Quality never changes, so its updater does not call the Quality helpers.
     /// Design: each strategy expresses its own algorithm in <see cref="Update"/>; this base class only owns the
     /// Quality range and the guarded helpers. Overrides are for limits, not behavior. A parameter/data-driven model
     /// (e.g. a "quality delta per day" table) was rejected because backstage passes and the legendary item do not fit it.

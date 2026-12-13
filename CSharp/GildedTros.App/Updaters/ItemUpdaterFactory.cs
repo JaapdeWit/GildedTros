@@ -8,6 +8,7 @@ namespace GildedTros.App.Updaters
     {
         private static readonly IItemUpdater Standard = new StandardItemUpdater();
         private static readonly IItemUpdater GoodWine = new GoodWineItemUpdater();
+        private static readonly IItemUpdater Legendary = new LegendaryItemUpdater();
         private static readonly IItemUpdater Legacy = new LegacyItemUpdater();
 
         public static IItemUpdater For(ItemCategory category) => category switch
@@ -16,8 +17,9 @@ namespace GildedTros.App.Updaters
             // Smelly items keep the legacy (standard) behavior until the Smelly feature step.
             ItemCategory.Smelly => Standard,
             ItemCategory.GoodWine => GoodWine,
+            ItemCategory.Legendary => Legendary,
             // Not extracted yet: still handled by the remaining legacy if-tree.
-            ItemCategory.Legendary or ItemCategory.BackstagePass => Legacy,
+            ItemCategory.BackstagePass => Legacy,
             _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown item category.")
         };
     }

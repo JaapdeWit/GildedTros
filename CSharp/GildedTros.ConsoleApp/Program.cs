@@ -7,6 +7,8 @@ namespace GildedTros.ConsoleApp
 
     public class Program
     {
+        private const int DaysToSimulate = 30;
+
         public static void Main(string[] args)
         {
             Console.WriteLine("OMGHAI!");
@@ -27,18 +29,18 @@ namespace GildedTros.ConsoleApp
 
             var app = new GildedTros(Items);
 
+            app.UpdateQuality(DaysToSimulate, day => PrintDay(day, Items));
+        }
 
-            for (var i = 0; i < 31; i++)
+        private static void PrintDay(int day, IList<Item> items)
+        {
+            Console.WriteLine("-------- day " + day + " --------");
+            Console.WriteLine("name, sellIn, quality");
+            foreach (var item in items)
             {
-                Console.WriteLine("-------- day " + i + " --------");
-                Console.WriteLine("name, sellIn, quality");
-                for (var j = 0; j < Items.Count; j++)
-                {
-                    System.Console.WriteLine(Items[j].Name + ", " + Items[j].SellIn + ", " + Items[j].Quality);
-                }
-                Console.WriteLine("");
-                app.UpdateQuality();
+                Console.WriteLine(item.Name + ", " + item.SellIn + ", " + item.Quality);
             }
+            Console.WriteLine("");
         }
     }
 }

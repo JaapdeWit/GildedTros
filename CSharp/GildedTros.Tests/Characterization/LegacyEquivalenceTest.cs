@@ -53,18 +53,20 @@ namespace GildedTros.App.Characterization
             var app = new GildedTros(new List<Item> { actual });
             var oracle = new LegacyGildedTros(new List<Item> { expected });
 
-            for (var day = 1; day <= SimulatedDays; day++)
+            // Act: the multi-day method reports every day (day 0 = initial state); the oracle advances in lockstep.
+            app.UpdateQuality(SimulatedDays, day =>
             {
-                // Act
-                app.UpdateQuality();
-                oracle.UpdateQuality();
+                if (day > 0)
+                {
+                    oracle.UpdateQuality();
+                }
 
                 // Assert
                 var context = $"{name ?? "<null>"}, SellIn {sellIn}, Quality {quality}, day {day}";
                 AssertEqual(expected.Name, actual.Name, context, "Name");
                 AssertEqual(expected.SellIn, actual.SellIn, context, "SellIn");
                 AssertEqual(expected.Quality, actual.Quality, context, "Quality");
-            }
+            });
         }
 
         private static void AssertEqual<T>(T expected, T actual, string context, string property)
